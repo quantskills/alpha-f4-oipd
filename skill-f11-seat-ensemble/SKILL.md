@@ -16,7 +16,7 @@ quantSkills:
   validation_level: runnable
   maintainer_type: community
   requires: []
-  summary_zh: 席位集中度+增量动态ensemble alpha因子：V3反转(集中度水平) + INC动量(净持仓变化率)，集中度驱动动态加权，52品种IC+0.022/Sharpe+0.339
+  summary_zh: 席位集中度+增量动态ensemble alpha因子：V3反转(集中度水平) + INC动量(净持仓变化率)，集中度驱动动态加权，52品种 per-symbol mean IC +0.022 / RankIC +0.018 / Sharpe +0.339
   summary_en: "Seat concentration + incremental position-change dynamic ensemble alpha factor for Chinese futures: V3 reversal + INC momentum with concentration-driven weighting, 52 symbols, IC +0.022, Sharpe +0.339"
 ---
 
@@ -94,7 +94,9 @@ python3 scripts/build_parquet.py --input-parquet factor_f11_seat_ensemble_20d.pa
 | WinRate | 48.3% |
 | 正IC品种占比 | 55.8% |
 
-*回测口径: T close → T+20 close, 品种内时序IC, 等权诊断组合, 未扣费*
+*口径: T close → T+20 close, per-symbol 时序 IC（每品种独立计算 Pearson IC 后取均值），等权诊断组合，未扣费*
+
+> 注：pooled IC（全样本混合）为 +0.046~0.070。本报告使用更保守的 per-symbol mean IC。
 
 ## 限制
 
