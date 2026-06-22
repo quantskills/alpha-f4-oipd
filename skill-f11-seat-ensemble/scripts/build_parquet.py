@@ -11,7 +11,7 @@ import pandas as pd
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ALPHA_DIR = SCRIPT_DIR.parent
-DEFAULT_INPUT = ALPHA_DIR / "factor_f13_seat_ensemble_20d.parquet"
+DEFAULT_INPUT = ALPHA_DIR / "factor_f11_seat_ensemble_20d.parquet"
 DEFAULT_OUTPUT = ALPHA_DIR / "数据库.parquet"
 PRODUCTION_COLUMNS = [
     "trade_date",
@@ -103,7 +103,7 @@ def validate_database(path: Path) -> dict[str, Any]:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="转换 F13 ENS_DYNAMIC_CONC 到生产 15 列 parquet")
+    parser = argparse.ArgumentParser(description="转换 F11 ENS_DYNAMIC_CONC 到生产 15 列 parquet")
     parser.add_argument("--input-parquet", default=str(DEFAULT_INPUT))
     parser.add_argument("--output", default=str(DEFAULT_OUTPUT))
     parser.add_argument("--update-time", default="")

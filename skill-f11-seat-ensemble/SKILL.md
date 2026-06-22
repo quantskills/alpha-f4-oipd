@@ -1,10 +1,10 @@
 ---
-name: skill-f13-seat-ensemble
-description: "Seat concentration + incremental position-change ensemble alpha factor for futures. Computes F13_SEAT_ENSEMBLE_20d using V3 reversal (concentration level) + INC momentum (net position change rate) with dynamic concentration-driven weighting. Use when an agent needs to compute seat-level microstructure alpha, evaluate futures position concentration signals, or integrate position-ranking features into multi-factor models on portable agent platforms such as Claude Code, OpenClaw, or Codex-style skill systems."
+name: skill-f11-seat-ensemble
+description: "Seat concentration + incremental position-change ensemble alpha factor for futures. Computes F11_SEAT_ENSEMBLE_20d using V3 reversal (concentration level) + INC momentum (net position change rate) with dynamic concentration-driven weighting. Use when an agent needs to compute seat-level microstructure alpha, evaluate futures position concentration signals, or integrate position-ranking features into multi-factor models on portable agent platforms such as Claude Code, OpenClaw, or Codex-style skill systems."
 quantSkills:
   organization: https://github.com/quantskills
-  repository: quantskills/skill-f13-seat-ensemble
-  repository_url: https://github.com/quantskills/skill-f13-seat-ensemble
+  repository: quantskills/skill-f11-seat-ensemble
+  repository_url: https://github.com/quantskills/skill-f11-seat-ensemble
   project_type: skill
   collection: factor
   license: GPL-3.0
@@ -20,17 +20,17 @@ quantSkills:
   summary_en: "Seat concentration + incremental position-change dynamic ensemble alpha factor for Chinese futures: V3 reversal + INC momentum with concentration-driven weighting, 52 symbols, IC +0.046, Sharpe +0.217"
 ---
 
-# F13 席位集中度+增量 Ensemble 因子
+# F11 席位集中度+增量 Ensemble 因子
 
 ## 因子逻辑
 
-- factor_id: `F13_SEAT_ENSEMBLE_20d`
+- factor_id: `F11_SEAT_ENSEMBLE_20d`
 - factor_name: `席位集中度+增量ensemble-20d`
 - asset_type: `future`
 - 频率与窗口: daily, 20 天观察窗口
 - 核心假设: 席位集中度水平过高后存在反转压力，净持仓增量若持续同向则提供动量确认。
 - 组件来源: `factors/f13_merged_concentration.py` 提供 V3 集中度水平信号；`factors/f13_incremental.py` 提供 top-seat 净持仓变化率动量。
-- ensemble: `ENS_DYNAMIC_CONC = conc_weight * (-F13_v3_raw) + inc_weight * F13_inc_raw`。
+- ensemble: `ENS_DYNAMIC_CONC = conc_weight * (-F11_v3_raw) + inc_weight * F11_inc_raw`。
 - 动态权重: 由 `control_quality` 和 `dominant_cr5` 驱动，集中度/控盘质量越高，增量动量确认权重越高；其余权重给集中度反转组件。
 - 品种池: 默认从本地 `data/f13_inc_vs_old_comparison.csv` 的 20d 结果筛选前 52 个品种；可用 `--symbols` 显式覆盖。
 
@@ -63,7 +63,7 @@ export HERMES_FACTOR_LAB_ROOT=/path/to/hermes-factor-lab
 
 ## 输出字段
 
-开发因子 parquet: `factor_f13_seat_ensemble_20d.parquet`
+开发因子 parquet: `factor_f11_seat_ensemble_20d.parquet`
 
 开发输出包含标准字段：
 
@@ -98,10 +98,10 @@ python3 scripts/build_parquet.py
 python3 scripts/factor.py \
   --input-posi-file /path/to/positions.parquet \
   --symbols IC,IF,IM \
-  --output factor_f13_seat_ensemble_20d.parquet
+  --output factor_f11_seat_ensemble_20d.parquet
 ```
 
-若已有 F13 组件明细，可直接从组件生成 ensemble：
+若已有 F11 组件明细，可直接从组件生成 ensemble：
 
 ```bash
 python3 scripts/factor.py \
@@ -139,7 +139,7 @@ python3 scripts/factor.py \
 ## 限制
 
 - 必须复用 `factors/f13_incremental.py` 与 `factors/f13_merged_concentration.py`，不在本 skill 中复制已有 F13 因子主体逻辑。
-- 默认依赖外部 hermes-factor-lab 数据目录提供 PandAI 席位缓存、F13 组件明细和 daily 行情。
+- 默认依赖外部 hermes-factor-lab 数据目录提供 PandAI 席位缓存、F11 组件明细和 daily 行情。
 - 因子是品种内时序信号，不做横截面排序。
 - 生产文件中的 `signal_oi_accel`、`signal_vol_gated`、`signal_cs` 当前无独立信号，保留为 NaN。
 

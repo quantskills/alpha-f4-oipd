@@ -23,12 +23,12 @@ from factors.f13_incremental import F13Incremental  # noqa: E402
 from factors.f13_merged_concentration import F13MergedConcentration  # noqa: E402
 
 
-FACTOR_ID = "F13_SEAT_ENSEMBLE_20d"
+FACTOR_ID = "F11_SEAT_ENSEMBLE_20d"
 FACTOR_NAME = "席位集中度+增量ensemble-20d"
 DATA_VERSION = "ens_dynamic_conc_v1"
 DEFAULT_START = "2024-06-01"
 DEFAULT_END = "2026-06-22"
-DEFAULT_OUTPUT = ALPHA_DIR / "factor_f13_seat_ensemble_20d.parquet"
+DEFAULT_OUTPUT = ALPHA_DIR / "factor_f11_seat_ensemble_20d.parquet"
 POSITION_CACHE_DIR = PROJECT_ROOT / "data" / "posi_cache_f12_institutional_concentration"
 DEFAULT_COMPONENT_DETAIL = PROJECT_ROOT / "data" / "f13_inc_vs_old_detail.csv"
 DEFAULT_SYMBOLS = [
@@ -194,7 +194,7 @@ def _normalize_continuous(values: pd.Series) -> pd.Series:
 def load_component_detail(path: str | Path = DEFAULT_COMPONENT_DETAIL) -> pd.DataFrame:
     component_path = Path(path)
     if not component_path.exists():
-        raise FileNotFoundError(f"F13 组件明细不存在: {component_path}")
+        raise FileNotFoundError(f"F11 组件明细不存在: {component_path}")
     return pd.read_csv(component_path)
 
 
@@ -216,7 +216,7 @@ def calculate_ensemble_from_components(
     }
     missing = required - set(components.columns)
     if missing:
-        raise ValueError(f"F13 组件明细缺少字段: {sorted(missing)}")
+        raise ValueError(f"F11 组件明细缺少字段: {sorted(missing)}")
     merged = components.copy()
     merged["symbol"] = merged["symbol"].astype(str).str.upper()
     merged["trade_date"] = pd.to_datetime(merged["trade_date"], errors="coerce")
@@ -290,15 +290,15 @@ def write_output(factor: pd.DataFrame, output: Path) -> None:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="计算 F13 席位集中度+增量动态 ensemble 因子")
+    parser = argparse.ArgumentParser(description="计算 F11 席位集中度+增量动态 ensemble 因子")
     parser.add_argument("--input-posi-file", default="", help="席位排名 CSV/parquet；默认读取本地 PandaAI 缓存")
     parser.add_argument("--symbols", default="", help="逗号分隔品种；默认取本地 20d 历史结果前 52 个")
     parser.add_argument("--start-date", default=DEFAULT_START)
     parser.add_argument("--end-date", default=DEFAULT_END)
     parser.add_argument("--window", type=int, default=20)
     parser.add_argument("--output", default=str(DEFAULT_OUTPUT))
-    parser.add_argument("--component-detail", default=str(DEFAULT_COMPONENT_DETAIL), help="已有 F13 组件明细 CSV/parquet")
-    parser.add_argument("--recompute", action="store_true", help="强制从席位数据重算 F13 V3 与 F13 incremental")
+    parser.add_argument("--component-detail", default=str(DEFAULT_COMPONENT_DETAIL), help="已有 F11 组件明细 CSV/parquet")
+    parser.add_argument("--recompute", action="store_true", help="强制从席位数据重算 F11 V3 与 F11 incremental")
     return parser
 
 
@@ -308,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.recompute or args.input_posi_file:
         positions = load_position_data(args.input_posi_file, symbols, args.start_date, args.end_date)
         factor = calculate_factor(positions, window=args.window)
-        source = "recomputed from position data through F13 modules"
+        source = "recomputed from position data through F11 modules"
     else:
         factor = calculate_ensemble_from_components(
             load_component_detail(args.component_detail),

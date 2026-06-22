@@ -183,7 +183,7 @@ def run_backtest(factor: pd.DataFrame, horizon: int = 20) -> dict[str, Any]:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="回测 F13 席位动态 ensemble 因子")
+    parser = argparse.ArgumentParser(description="回测 F11 席位动态 ensemble 因子")
     parser.add_argument("--input-parquet", default=str(DEFAULT_OUTPUT))
     parser.add_argument("--horizon", type=int, default=20)
     parser.add_argument("--output-json", default="")

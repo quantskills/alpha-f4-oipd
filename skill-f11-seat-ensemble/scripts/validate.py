@@ -16,7 +16,7 @@ if str(SCRIPT_DIR) not in sys.path:
 from factor import OUTPUT_COLUMNS, calculate_factor, load_position_data, parse_symbols  # noqa: E402
 
 
-DEFAULT_INPUT = SCRIPT_DIR.parent / "factor_f13_seat_ensemble_20d.parquet"
+DEFAULT_INPUT = SCRIPT_DIR.parent / "factor_f11_seat_ensemble_20d.parquet"
 REQUIRED_COLUMNS = set(OUTPUT_COLUMNS)
 
 
@@ -115,7 +115,7 @@ def validate_no_future_function(
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="验证 F13 ENS_DYNAMIC_CONC 因子输出")
+    parser = argparse.ArgumentParser(description="验证 F11 ENS_DYNAMIC_CONC 因子输出")
     parser.add_argument("--input-parquet", default=str(DEFAULT_INPUT))
     parser.add_argument("--input-posi-file", default="")
     parser.add_argument("--symbols", default="")

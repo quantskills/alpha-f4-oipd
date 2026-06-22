@@ -1,12 +1,12 @@
-# skill-f13-seat-ensemble
+# skill-f11-seat-ensemble
 
-Seat concentration + incremental position-change ensemble alpha factor for Chinese futures. The skill computes `F13_SEAT_ENSEMBLE_20d` from V3 concentration-level reversal and incremental net-position momentum, using concentration-driven dynamic weights.
+Seat concentration + incremental position-change ensemble alpha factor for Chinese futures. The skill computes `F11_SEAT_ENSEMBLE_20d` from V3 concentration-level reversal and incremental net-position momentum, using concentration-driven dynamic weights.
 
 ## 因子特性
 
 | 项目 | 内容 |
 |---|---|
-| factor_id | `F13_SEAT_ENSEMBLE_20d` |
+| factor_id | `F11_SEAT_ENSEMBLE_20d` |
 | factor_name | `席位集中度+增量ensemble-20d` |
 | 资产类型 | 中国期货 |
 | 频率 | daily |
@@ -21,7 +21,7 @@ Seat concentration + incremental position-change ensemble alpha factor for Chine
 ## 快速开始
 
 ```bash
-cd /home/a666/workspace/quantskills/skill-f13-seat-ensemble
+cd /home/a666/workspace/quantskills/skill-f11-seat-ensemble
 
 python3 scripts/factor.py
 python3 scripts/validate.py
@@ -41,17 +41,17 @@ export HERMES_FACTOR_LAB_ROOT=/path/to/hermes-factor-lab
 python3 scripts/factor.py \
   --input-posi-file /path/to/positions.parquet \
   --symbols IC,IF,IM \
-  --output factor_f13_seat_ensemble_20d.parquet
+  --output factor_f11_seat_ensemble_20d.parquet
 ```
 
 ## 文件结构
 
 ```text
-skill-f13-seat-ensemble/
+skill-f11-seat-ensemble/
 ├── SKILL.md
 ├── README.md
 ├── LICENSE
-├── factor_f13_seat_ensemble_20d.parquet
+├── factor_f11_seat_ensemble_20d.parquet
 ├── 数据库.parquet
 ├── scripts/
 │   ├── factor.py
@@ -64,4 +64,4 @@ skill-f13-seat-ensemble/
 
 ## 说明
 
-`scripts/factor.py` 默认读取外部 hermes-factor-lab 的 F13 组件明细或席位缓存，并在 skill 根目录生成开发因子 parquet。`scripts/build_parquet.py` 将开发因子转换为生产 15 列 `数据库.parquet`。
+`scripts/factor.py` 默认读取外部 hermes-factor-lab 的 F11 组件明细或席位缓存，并在 skill 根目录生成开发因子 parquet。`scripts/build_parquet.py` 将开发因子转换为生产 15 列 `数据库.parquet`。
