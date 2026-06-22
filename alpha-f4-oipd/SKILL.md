@@ -1,10 +1,10 @@
 ---
-name: skill-f4-oipd
+name: alpha-f4-oipd
 description: "OI-Price Divergence (OIPD) factor V4.6 for futures. Computes open interest vs price divergence signals with multi-signal ensemble (S1-S4) enhanced by OI acceleration and volatility gating. Use when an agent needs to compute OI-divergence alpha, detect price-OI dislocation, or integrate OI-based signals into multi-factor models on portable agent platforms such as Claude Code, OpenClaw, or Codex-style skill systems."
 quantSkills:
   organization: https://github.com/quantskills
-  repository: quantskills/skill-f4-oipd
-  repository_url: https://github.com/quantskills/skill-f4-oipd
+  repository: quantskills/alpha-f4-oipd
+  repository_url: https://github.com/quantskills/alpha-f4-oipd
   project_type: skill
   collection: factor
   license: GPL-3.0

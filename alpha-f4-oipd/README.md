@@ -19,7 +19,7 @@
 
 ## 📖 这是什么
 
-`skill-f4-oipd` 是一个**期货 Alpha 因子 Skill**。输入期货 OHLCV 与 open interest 数据，输出 `OIPD_daily_5`，回答一个问题：
+`alpha-f4-oipd` 是一个**期货 Alpha 因子 Skill**。输入期货 OHLCV 与 open interest 数据，输出 `OIPD_daily_5`，回答一个问题：
 
 > **"价格和持仓有没有背离？背离方向是否意味着资金在撤退？"**
 
@@ -125,7 +125,7 @@ python3 scripts/build_parquet.py --input-parquet factor_oipd_v4_6_daily.parquet
 ## 🗂️ 文件结构
 
 ```text
-skill-f4-oipd/
+alpha-f4-oipd/
 ├── SKILL.md
 ├── README.md
 ├── LICENSE
