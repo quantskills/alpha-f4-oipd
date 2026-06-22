@@ -1,6 +1,6 @@
 # skill-f11-seat-ensemble
 
-Seat concentration + incremental position-change ensemble alpha factor for Chinese futures. The skill computes `F11_SEAT_ENSEMBLE_20d` from V3 concentration-level reversal and incremental net-position momentum, using concentration-driven dynamic weights.
+Seat concentration + incremental position-change ensemble alpha factor for Chinese futures. Computes `F11_SEAT_ENSEMBLE_20d` from V3 concentration-level reversal and incremental net-position momentum, using concentration-driven dynamic weights.
 
 ## 因子特性
 
@@ -11,37 +11,23 @@ Seat concentration + incremental position-change ensemble alpha factor for Chine
 | 资产类型 | 中国期货 |
 | 频率 | daily |
 | 窗口 | 20d |
-| 数据来源 | PandAI/PandaAI 席位持仓排名 |
+| 数据来源 | PandAI/PandaAI 席位持仓排名 (`get_future_netposi_rank`) |
 | 信号类型 | 品种内时序 alpha |
 | 组合逻辑 | V3 反转 + INC 动量 |
 | 动态权重 | `control_quality` + `dominant_cr5` 驱动 |
-| 生产文件 | `数据库.parquet` |
-| 生产字段 | 15 列标准 schema |
+| 生产文件 | `数据库.parquet` (15列标准schema) |
 
 ## 快速开始
 
 ```bash
-cd /home/a666/workspace/quantskills/skill-f11-seat-ensemble
+# 传入席位排名数据
+python3 scripts/factor.py --input-posi-file /path/to/position_data.parquet
 
-python3 scripts/factor.py
+# 完整流程
+python3 scripts/factor.py --input-posi-file posi.parquet
 python3 scripts/validate.py
 python3 scripts/backtest.py
 python3 scripts/build_parquet.py
-```
-
-若 hermes-factor-lab 不在默认路径，先设置：
-
-```bash
-export HERMES_FACTOR_LAB_ROOT=/path/to/hermes-factor-lab
-```
-
-自定义品种或输入文件：
-
-```bash
-python3 scripts/factor.py \
-  --input-posi-file /path/to/positions.parquet \
-  --symbols IC,IF,IM \
-  --output factor_f11_seat_ensemble_20d.parquet
 ```
 
 ## 文件结构
@@ -62,6 +48,6 @@ skill-f11-seat-ensemble/
     └── data_guide.md
 ```
 
-## 说明
+## 适用场景
 
-`scripts/factor.py` 默认读取外部 hermes-factor-lab 的 F11 组件明细或席位缓存，并在 skill 根目录生成开发因子 parquet。`scripts/build_parquet.py` 将开发因子转换为生产 15 列 `数据库.parquet`。
+席位微观结构 alpha，适合作为多因子模型的独立维度补充。任何支持 Python 脚本执行的 Agent 平台均可使用。
