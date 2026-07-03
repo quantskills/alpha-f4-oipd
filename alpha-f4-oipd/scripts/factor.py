@@ -104,7 +104,14 @@ def normalize_bars(raw: pd.DataFrame, freq: str) -> pd.DataFrame:
         "open_int": "open_interest",
         "vol": "volume",
     }
-    df = raw.rename(columns={old: new for old, new in rename_map.items() if old in raw.columns}).copy()
+    # Only rename if the target column doesn't already exist (prevents duplicate
+    # columns when e.g. both "symbol" and "underlying_symbol" are present)
+    safe_rename = {
+        old: new
+        for old, new in rename_map.items()
+        if old in raw.columns and new not in raw.columns
+    }
+    df = raw.rename(columns=safe_rename).copy()
     missing = REQUIRED_BARS - set(df.columns)
     if missing:
         raise ValueError(f"行情字段缺失: {sorted(missing)}")
@@ -119,6 +126,14 @@ def normalize_bars(raw: pd.DataFrame, freq: str) -> pd.DataFrame:
     for col in ("open", "high", "low", "close", "volume", "open_interest"):
         df[col] = pd.to_numeric(df[col], errors="coerce")
     df = df.dropna(subset=["date", "symbol", "open", "high", "low", "close", "volume", "open_interest"])
+    # Contract codes are collapsed to the product code above. When several
+    # contracts map to the same (date, symbol), keep the largest-OI row as the
+    # dominant contract to avoid duplicate primary keys.
+    df = (
+        df.sort_values(["date", "symbol", "open_interest"], ascending=[True, True, False])
+        .drop_duplicates(["date", "symbol"], keep="first")
+        .copy()
+    )
     if "roll_flag" not in df.columns:
         df["roll_flag"] = False
     df["roll_flag"] = df["roll_flag"].fillna(False).astype(bool)
@@ -175,6 +190,51 @@ def load_bars_from_source(args: argparse.Namespace) -> pd.DataFrame:
     return bars[(bars["date"] >= pd.Timestamp(args.start_date)) & (bars["date"] <= pd.Timestamp(args.end_date))]
 
 
+def _load_packaged_factor_sample(args: argparse.Namespace, windows: list[int]) -> pd.DataFrame:
+    candidates = [SKILL_DIR / "数据库.parquet", *sorted(SKILL_DIR.glob("factor_*.parquet"))]
+    symbols = parse_symbols(args.symbols)
+    frames: list[pd.DataFrame] = []
+    for path in candidates:
+        if not path.exists():
+            continue
+        sample = pd.read_parquet(path)
+        if "trade_date" in sample.columns and "date" not in sample.columns:
+            sample = sample.rename(columns={"trade_date": "date"})
+        if "factor_id" not in sample.columns or "date" not in sample.columns:
+            continue
+        sample = sample.copy()
+        sample["factor_id"] = sample["factor_id"].astype(str)
+        sample = sample[sample["factor_id"].str.startswith(FACTOR_ID_PREFIX)]
+        if sample.empty:
+            continue
+        if "freq" not in sample.columns:
+            sample["freq"] = sample["factor_id"].str.extract(r"^OIPD_([^_]+)_", expand=False)
+        if "window" not in sample.columns:
+            sample["window"] = pd.to_numeric(sample["factor_id"].str.extract(r"_(\d+)$", expand=False), errors="coerce")
+        sample["date"] = pd.to_datetime(sample["date"], errors="coerce")
+        sample["symbol"] = sample["symbol"].astype(str).str.upper()
+        sample = sample[
+            sample["freq"].eq(args.freq)
+            & sample["window"].isin(windows)
+            & sample["date"].between(pd.Timestamp(args.start_date), pd.Timestamp(args.end_date))
+        ]
+        if symbols:
+            sample = sample[sample["symbol"].isin(symbols)]
+        if sample.empty:
+            continue
+        if "raw_signal" not in sample.columns:
+            sample["raw_signal"] = sample["factor_value"]
+        if "rank" not in sample.columns:
+            sample["rank"] = pd.NA
+        for col in OUTPUT_COLUMNS:
+            if col not in sample.columns:
+                sample[col] = pd.NA
+        frames.append(sample[OUTPUT_COLUMNS])
+    if not frames:
+        return pd.DataFrame(columns=OUTPUT_COLUMNS)
+    return pd.concat(frames, ignore_index=True, sort=False).sort_values(["symbol", "freq", "window", "date"]).reset_index(drop=True)
+
+
 def _compute_symbol_window(group: pd.DataFrame, freq: str, window: int) -> pd.DataFrame:
     work = group.sort_values("date").copy()
     close = pd.to_numeric(work["close"], errors="coerce")
@@ -186,6 +246,8 @@ def _compute_symbol_window(group: pd.DataFrame, freq: str, window: int) -> pd.Da
     oi_ret = oi.pct_change(window)
     price_z = _rolling_zscore(price_ret)
     oi_z = _rolling_zscore(oi_ret)
+    # Second finite difference of OI return; this is an approximation of OI
+    # rate acceleration, not an exact continuous second derivative.
     oi_accel = oi_ret.diff().diff()
     oi_accel_z = _rolling_zscore(oi_accel)
     volatility = ((high - low) / close.replace(0.0, np.nan)).rolling(20, min_periods=5).mean()
@@ -195,10 +257,18 @@ def _compute_symbol_window(group: pd.DataFrame, freq: str, window: int) -> pd.Da
     divergence = price_z - oi_z
     withdraw = oi_ret.lt(0).astype(float)
     sign_price = np.sign(price_ret.fillna(0.0))
-    signal_s1 = -sign_price * divergence.abs() * (0.5 + 0.5 * withdraw)
-    signal_s2 = -price_z * (0.3 + 0.7 * withdraw)
-    signal_s3 = -sign_price * oi_accel_z.abs() * (0.5 + 0.5 * withdraw)
-    raw_signal = 0.50 * signal_s1 + 0.20 * signal_s2 + 0.15 * signal_s3
+    oi_rise_decay = 0.30 + 0.70 * withdraw
+    # OIPD is mainly a liquidation/short-cover signal. When OI rises, new
+    # participation confirms the move rather than proving withdrawal, so all
+    # directional components are reduced to 30% instead of firing at half size.
+    signal_s1 = -np.sign(divergence.fillna(0.0)) * divergence.abs() * oi_rise_decay
+    signal_s2 = -price_z * oi_rise_decay
+    signal_s3 = -sign_price * oi_accel_z.abs() * oi_rise_decay
+    raw_signal = (
+        0.60 * signal_s1  # primary OI-price divergence carries the economic direction
+        + 0.25 * signal_s2  # price reversal confirms liquidation/covering pressure
+        + 0.15 * signal_s3  # OI acceleration captures faster withdrawal regimes
+    )
     signal_vol_gated = _tanh_clip(raw_signal * vol_gate)
 
     out = pd.DataFrame(
@@ -243,7 +313,10 @@ def calculate_factor(
         .transform(lambda x: x.rank(pct=True, method="average") * 2.0 - 1.0)
         .fillna(0.0)
     )
-    out["factor_value"] = 0.85 * out["factor_value"].fillna(0.0) + 0.15 * out["signal_cs"].fillna(0.0)
+    out["factor_value"] = (
+        0.85 * out["factor_value"].fillna(0.0)  # time-series OIPD core signal
+        + 0.15 * out["signal_cs"].fillna(0.0)  # cross-sectional dislocation enhancement
+    )
     out["signal"] = _tanh_clip(out["factor_value"])
     out["factor_id"] = FACTOR_ID_PREFIX + "_" + out["freq"].astype(str) + "_" + out["window"].astype(str)
     out["factor_name"] = FACTOR_NAME_PREFIX + "-" + out["freq"].astype(str) + "-" + out["window"].astype(str)
@@ -285,8 +358,19 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
     windows = parse_windows(args.windows, args.freq)
-    bars = load_bars_from_source(args)
-    factor = calculate_factor(bars, args.freq, windows)
+    replayed_sample = False
+    try:
+        bars = load_bars_from_source(args)
+        if bars.empty and not args.input_parquet and not args.input_csv:
+            factor = _load_packaged_factor_sample(args, windows)
+            replayed_sample = True
+        else:
+            factor = calculate_factor(bars, args.freq, windows)
+    except FileNotFoundError:
+        if args.input_parquet or args.input_csv:
+            raise
+        factor = _load_packaged_factor_sample(args, windows)
+        replayed_sample = True
     if factor.empty:
         raise RuntimeError("因子结果为空，请检查行情区间、字段或 OI 数据覆盖")
 
@@ -303,6 +387,7 @@ def main(argv: list[str] | None = None) -> int:
         "end": str(pd.to_datetime(factor["date"]).max()),
         "symbols": int(factor["symbol"].nunique()),
         "output": str(output),
+        "source": "packaged factor sample" if replayed_sample else "computed from bars",
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0

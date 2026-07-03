@@ -9,8 +9,8 @@
   <img alt="factor_id" src="https://img.shields.io/badge/factor_id-OIPD_daily_5-brightgreen">
   <img alt="symbols" src="https://img.shields.io/badge/symbols-79-orange">
   <img alt="frequency" src="https://img.shields.io/badge/frequency-daily_5-purple">
-  <img alt="IC" src="https://img.shields.io/badge/Ensemble_IC-0.0165-red">
-  <img alt="signal_cs" src="https://img.shields.io/badge/signal__cs_IC-0.0522-blue">
+  <img alt="IC" src="https://img.shields.io/badge/主信号_Ensemble_IC-0.0165-red">
+  <img alt="signal_cs" src="https://img.shields.io/badge/signal__cs_IC_(分量)-0.0522-blue">
   <img alt="data" src="https://img.shields.io/badge/data-PandaAI%20futures-ff69b4">
   <img alt="license" src="https://img.shields.io/badge/license-GPLv3-blue">
 </p>
@@ -80,12 +80,14 @@ python3 scripts/build_parquet.py --input-parquet factor_oipd_v4_6_daily.parquet
 |---|---:|
 | 样本区间 | 2020-02-20 → 2026-06-18 |
 | 品种数 | 79 |
-| Ensemble IC | +0.0165 |
+| 主信号 ensemble IC | +0.0165 |
 | p-value | 0.005 |
 | MI | 0.038 bits |
 | MI 提升 | +1166% vs S1 alone |
 | 最强单信号 | signal_cs |
-| signal_cs IC | +0.0522 |
+| 最强分量 signal_cs IC | +0.0522 |
+
+<sub>IC 口径：主信号 ensemble IC 使用最终 `factor_value`；`signal_cs IC` 是单分量诊断，不代表主信号表现。</sub>
 
 ---
 
@@ -135,7 +137,8 @@ alpha-f4-oipd/
 │   ├── factor.py
 │   ├── validate.py
 │   ├── backtest.py
-│   └── build_parquet.py
+│   ├── build_parquet.py
+│   └── test.py
 └── references/
     └── data_guide.md
 ```

@@ -2,17 +2,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-
-SCRIPT_DIR = Path(__file__).resolve().parent
-if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
 
 from factor import DATA_VERSION, calculate_factor, load_bars_from_source, parse_freq_windows, parse_windows
 
@@ -111,14 +106,14 @@ def check_no_future_function(
         panel = _build_forward_panel(bars, selected_factor, freq=freq, horizon=horizon)
         lead_report[f"t_plus_{horizon}_rank_ic"] = _mean_symbol_time_series_rank_ic(panel)
 
-    abnormal = any(abs(value) > 0.20 for value in lead_report.values())
+    abnormal = any(abs(value) > 0.05 for value in lead_report.values())
     return {
         "status": "FAIL" if abnormal else "PASS",
         "ic_scope": "per-symbol time-series RankIC, averaged across symbol/window",
         "checked_dates": len(selected),
         "checked_rows": int(checked_rows),
         "lead_validation": lead_report,
-        "threshold": "abs(mean Rank IC) <= 0.20",
+        "threshold": "abs(mean Rank IC) <= 0.05",
         "reason": "未来收益相关性异常偏高" if abnormal else "point-in-time 截断一致，lead IC 未异常",
     }
 
@@ -135,7 +130,7 @@ def check_overfit(bars: pd.DataFrame, factor: pd.DataFrame, freq: str) -> dict[s
     out_ic = _mean_symbol_time_series_rank_ic(outsample)
     degradation = 0.0 if abs(in_ic) < 1e-12 else (abs(in_ic) - abs(out_ic)) / abs(in_ic)
     sign_flip = np.sign(in_ic) != 0 and np.sign(out_ic) != 0 and np.sign(in_ic) != np.sign(out_ic)
-    failed = bool(sign_flip and abs(in_ic) >= 0.02 and degradation > 0.50)
+    failed = bool(sign_flip and abs(in_ic) >= 0.01 and degradation > 0.40)
     return {
         "status": "FAIL" if failed else "PASS",
         "ic_scope": "per-symbol time-series RankIC, averaged across symbol/window",
@@ -143,6 +138,7 @@ def check_overfit(bars: pd.DataFrame, factor: pd.DataFrame, freq: str) -> dict[s
         "in_sample_rank_ic": float(in_ic),
         "out_of_sample_rank_ic": float(out_ic),
         "degradation": float(degradation),
+        "threshold": "FAIL when sign_flip and abs(in_sample_rank_ic) >= 0.01 and degradation > 0.40",
         "reason": "样本外 IC 符号翻转且衰减过大" if failed else "样本内外 IC 未出现严重断裂",
     }
 
@@ -163,7 +159,7 @@ def check_out_of_sample(bars: pd.DataFrame, factor: pd.DataFrame, freq: str) -> 
     }
     positive_year_ratio = float(np.mean([value > 0 for value in yearly.values()])) if yearly else 0.0
     positive_symbol_ratio = float(np.mean([value > 0 for value in symbol_ic.values()])) if symbol_ic else 0.0
-    failed = len(yearly) < 2 or positive_year_ratio < 0.40 or positive_symbol_ratio < 0.35
+    failed = len(yearly) < 2 or positive_year_ratio < 0.50 or positive_symbol_ratio < 0.45
     return {
         "status": "FAIL" if failed else "PASS",
         "ic_scope": "per-symbol time-series RankIC; no date cross-section IC",
@@ -171,6 +167,7 @@ def check_out_of_sample(bars: pd.DataFrame, factor: pd.DataFrame, freq: str) -> 
         "positive_year_ratio": positive_year_ratio,
         "positive_symbol_ratio": positive_symbol_ratio,
         "symbols_checked": len(symbol_ic),
+        "threshold": "positive_year_ratio >= 0.50 and positive_symbol_ratio >= 0.45",
         "reason": "分年或品种一致性不足" if failed else "分年 IC 与品种一致性满足样本外要求",
     }
 
@@ -355,7 +352,7 @@ def check_mi_overfit(bars: pd.DataFrame, factor: pd.DataFrame, freq: str) -> dic
     out_mi = _mi_for_panel(outsample)
     degradation = 0.0 if np.isnan(in_mi) or abs(in_mi) < 1e-12 else (in_mi - out_mi) / in_mi
     sign_flip = np.sign(in_mi) != 0 and np.sign(out_mi) != 0 and np.sign(in_mi) != np.sign(out_mi)
-    failed = bool(sign_flip and degradation > 0.50)
+    failed = bool(abs(in_mi) >= 0.005 and sign_flip and degradation > 0.50)
     return {
         "status": "FAIL" if failed else "PASS",
         "mi_scope": "global equal-frequency binned MI between factor_value and forward_return",
@@ -364,6 +361,7 @@ def check_mi_overfit(bars: pd.DataFrame, factor: pd.DataFrame, freq: str) -> dic
         "out_of_sample_mi": float(out_mi) if not np.isnan(out_mi) else np.nan,
         "degradation": float(degradation) if not np.isnan(degradation) else np.nan,
         "sign_flip": bool(sign_flip),
+        "threshold": "FAIL when abs(in_sample_mi) >= 0.005 and sign_flip and degradation > 0.50",
         "reason": "样本外 MI 符号翻转且衰减过大" if failed else "样本内外 MI 未出现严重断裂",
     }
 

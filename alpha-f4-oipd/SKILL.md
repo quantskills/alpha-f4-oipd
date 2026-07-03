@@ -1,6 +1,11 @@
 ---
 name: alpha-f4-oipd
-description: "OI-Price Divergence (OIPD) factor V4.6 for futures. Computes open interest vs price divergence signals with multi-signal ensemble (S1-S4) enhanced by OI acceleration and volatility gating. Use when an agent needs to compute OI-divergence alpha, detect price-OI dislocation, or integrate OI-based signals into multi-factor models on portable agent platforms such as Claude Code, OpenClaw, or Codex-style skill systems."
+description: "OI-Price Divergence (OIPD) factor V4.6 for futures. Computes open interest vs price divergence signals with multi-signal ensemble (S1-S4) enhanced by OI acceleration and volatility gating. Use when an agent needs to compute OI-divergence alpha, detect price-OI dislocation, or integrate OI-based signals into multi-factor models."
+repository: quantskills/alpha-f4-oipd
+tags: [oi-divergence, open-interest, futures, price-discrepancy, multi-signal, ensemble, volatility-gating, china-futures]
+requires: [numpy, pandas, pyarrow]
+summary_zh: OI价格背离因子V4.6(OIPD)：4路OI-Price背离信号ensemble(S1-S4)+OI加速度+波动率门控+截面增强，79品种，Ensemble IC +0.0165(p=0.005)，最强单信号signal_cs IC +0.0522
+summary_en: "OI-Price Divergence factor V4.6 (OIPD): 4-signal ensemble (S1-S4) with OI acceleration + volatility gating + cross-sectional enhancement, 79 symbols, Ensemble IC +0.0165 (p=0.005), strongest signal_cs IC +0.0522"
 quantSkills:
   organization: https://github.com/quantskills
   repository: quantskills/alpha-f4-oipd
@@ -15,7 +20,7 @@ quantSkills:
   status: stable
   validation_level: runnable
   maintainer_type: community
-  requires: []
+  requires: [numpy, pandas, pyarrow]
   summary_zh: OI价格背离因子V4.6(OIPD)：4路OI-Price背离信号ensemble(S1-S4)+OI加速度+波动率门控+截面增强，79品种，Ensemble IC +0.0165(p=0.005)，最强单信号signal_cs IC +0.0522
   summary_en: "OI-Price Divergence factor V4.6 (OIPD): 4-signal ensemble (S1-S4) with OI acceleration + volatility gating + cross-sectional enhancement, 79 symbols, Ensemble IC +0.0165 (p=0.005), strongest signal_cs IC +0.0522"
 ---
@@ -139,4 +144,4 @@ python3 scripts/build_parquet.py --input-parquet factor_oipd_v4_6_daily.parquet 
 - Python 3.10+
 - pandas
 - numpy
-- pyarrow 或 fastparquet
+- pyarrow

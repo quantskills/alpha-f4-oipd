@@ -118,7 +118,18 @@ def to_production_schema(factor: pd.DataFrame, update_time: str | None = None) -
     if production.empty:
         raise ValueError("生产结果为空，请检查开发因子字段和日期格式")
 
-    production = production.sort_values(["trade_date", "factor_id", "symbol"]).reset_index(drop=True)
+    production["_abs_factor_value"] = production["factor_value"].abs()
+    # If contract-level inputs were collapsed to product symbols upstream,
+    # retain the strongest remaining signal for each production key.
+    production = (
+        production.sort_values(
+            ["trade_date", "factor_id", "symbol", "_abs_factor_value"],
+            ascending=[True, True, True, False],
+        )
+        .drop_duplicates(["trade_date", "factor_id", "symbol"], keep="first")
+        .drop(columns=["_abs_factor_value"])
+        .reset_index(drop=True)
+    )
     primary_key = ["trade_date", "factor_id", "symbol"]
     duplicated = production.duplicated(subset=primary_key, keep=False)
     if duplicated.any():
