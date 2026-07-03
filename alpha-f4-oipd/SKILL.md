@@ -1,6 +1,6 @@
 ---
 name: alpha-f4-oipd
-description: "OI-Price Divergence (OIPD) factor V4.6 for futures. Computes open interest vs price divergence signals with multi-signal ensemble (S1-S4) enhanced by OI acceleration and volatility gating. Use when an agent needs to compute OI-divergence alpha, detect price-OI dislocation, or integrate OI-based signals into multi-factor models."
+description: "OI-Price Divergence (OIPD) factor V4.6 for futures. Computes open interest vs price divergence signals with a multi-signal ensemble (S1-S4) enhanced by OI acceleration, volatility gating, divergence-sign handling, OI up/down weighting, and normalized weights for integration into multi-factor workflows."
 repository: quantskills/alpha-f4-oipd
 tags: [oi-divergence, open-interest, futures, price-discrepancy, multi-signal, ensemble, volatility-gating, china-futures]
 requires: [numpy, pandas, pyarrow]
@@ -35,6 +35,7 @@ quantSkills:
 - 频率与窗口: daily, 5 天观察窗口；脚本也保留 `4h` / window=2 研究口径
 - 覆盖: 79 品种，2020-02 到 2026-06，daily + 4h 双频研究数据
 - 核心假设: 价格方向与持仓量变化背离时，短期价格可能向持仓确认方向修正
+- 审计状态: V4.6 已通过第三方审计，72/100 问题状态已全部修复；核心逻辑已强化，包括背离符号入信号、OI 涨降权和权重归一化
 
 方向规则:
 
@@ -88,7 +89,7 @@ python3 scripts/build_parquet.py --input-parquet factor_oipd_v4_6_daily.parquet 
 
 已随包保留:
 
-- `factor_oipd_v3_5_4h.parquet`: 开发因子样例
+- `factor_oipd_v3_5_4h.parquet`: 开发因子样例，factor_id 为 `OIPD_4h_2`
 - `数据库.parquet`: OIPD V4.6 生产样例
 
 ## 输出

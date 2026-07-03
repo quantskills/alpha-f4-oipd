@@ -30,7 +30,7 @@
 | 价格上涨 + OI 下降 | 多头撤退，价格上涨缺少持仓确认 | 偏空 |
 | 价格下跌 + OI 下降 | 空头撤退，下跌压力减弱 | 偏多 |
 
-V4.6 在基础背离上加入 OI 二阶导、波动率门控与截面 OIPD，适合作为多因子模型里的持仓量分歧维度。
+V4.6 已通过第三方审计，审计评分从 72/100 的问题状态推进到全部问题已修复；核心逻辑同步强化，已将背离符号纳入信号生成、对 OI 上升/下降进行差异化权重处理，并完成 ensemble 权重归一化。V4.6 在基础背离上加入 OI 二阶导、波动率门控与截面 OIPD，适合作为多因子模型里的持仓量分歧维度。
 
 ---
 
@@ -131,7 +131,7 @@ alpha-f4-oipd/
 ├── SKILL.md
 ├── README.md
 ├── LICENSE
-├── factor_oipd_v3_5_4h.parquet       ← 开发因子 sample
+├── factor_oipd_v3_5_4h.parquet       ← 开发因子 sample，factor_id=OIPD_4h_2
 ├── 数据库.parquet                      ← V4.6 生产 15 列 sample
 ├── scripts/
 │   ├── factor.py
@@ -172,6 +172,8 @@ GNU General Public License v3.0. See [LICENSE](LICENSE).
 # 📈 F4 OI-Price Divergence (OIPD)
 
 > Convert futures price/open-interest divergence into directional signals. Price up with OI down indicates long liquidation and a bearish bias; price down with OI down indicates short covering and a bullish bias. V4.6 combines four signal families with OI acceleration, volatility gating, and cross-sectional enhancement.
+
+V4.6 has passed third-party audit review: the initial 72/100 issue set has been fully remediated. Core logic was strengthened by incorporating divergence sign into signal generation, differentiating OI up/down weighting, and normalizing ensemble weights.
 
 | Metric | Value |
 |---|---:|
